@@ -54,3 +54,37 @@ body {
   background: #ddd;
   border: 2px dashed #888;
 }
+
+.note {
+  color: #666;
+  font-size: 13px;
+}
+
+.error {
+  color: red;
+}
+
+.swatch {
+  border: none;
+  padding: 0;
+  background: none;
+  cursor: pointer;
+}
+
+.swatch.selected {
+  outline: 3px solid #0066ff;
+  outline-offset: -3px;
+}
+
+.image-area {
+  cursor: pointer;
+}
+
+.uploaded-image {
+  max-width: 100%;
+  max-height: 500px;
+}
+
+.react-colorful {
+  width: 100% !important;
+}
