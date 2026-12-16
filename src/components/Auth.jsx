@@ -20,7 +20,7 @@ const errorMessages = {
 export function AuthBar({ user }) {
   if (user) {
     return (
-      <div style={{ display: 'flex', gap: 12, alignItems: 'center', marginBottom: 12 }}>
+      <div style={{ display: 'flex', gap: 12, alignItems: 'center', flexWrap: 'wrap', marginBottom: 12 }}>
         <span>Signed in as {user.email}</span>
         <button onClick={() => signOut(auth)}>Log out</button>
       </div>

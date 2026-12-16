@@ -88,3 +88,56 @@ body {
 .react-colorful {
   width: 100% !important;
 }
+
+input[type='text'],
+input[type='email'],
+input[type='password'] {
+  max-width: 100%;
+  box-sizing: border-box;
+}
+
+.layout > div {
+  min-width: 0;
+}
+
+@media (max-width: 800px) {
+  .layout {
+    grid-template-columns: 1fr;
+  }
+
+  .image-area {
+    min-height: 200px;
+  }
+
+  .uploaded-image {
+    max-height: 350px;
+  }
+}
+
+@media (max-width: 500px) {
+  .app {
+    padding: 10px;
+  }
+
+  h1 {
+    font-size: 1.5rem;
+  }
+
+  .swatch-color {
+    height: 80px;
+  }
+
+  .swatch-label {
+    font-size: 10px;
+  }
+
+  button {
+    min-height: 36px;
+  }
+
+  input[type='text'],
+  input[type='email'],
+  input[type='password'] {
+    width: 100%;
+  }
+}

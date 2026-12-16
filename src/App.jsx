@@ -13,7 +13,7 @@ import SavedPalettes from './components/SavedPalettes'
 import { AuthBar, AuthForm } from './components/Auth'
 import './App.css'
 
-const defaultColors = ['#000000', '#7f7f7f', '#c6c6c6', '#efefef', '#ffffff']
+const defaultColors = ['#7f7f7f', '#000000', '#ffffff', '#efefef', '#c6c6c6']
 
 function rgbToHex(rgb) {
   let hex = '#'
@@ -36,19 +36,19 @@ function App() {
   const [saveStatus, setSaveStatus] = useState('')
 
   useEffect(() => {
-    const stopAuthCheck = onAuthStateChanged(auth, (currentUser) => {
+    const unsubscribe = onAuthStateChanged(auth, (currentUser) => {
       setUser(currentUser)
       setAuthReady(true)
     })
-    return stopAuthCheck
+    return unsubscribe
   }, [])
 
-  function fileChosen(file) {
+  function handleFileChosen(file) {
     setError('')
     setImageUrl(URL.createObjectURL(file))
   }
 
-  function imageLoaded(imageElement) {
+  function handleImageLoaded(imageElement) {
     try {
       const rgbColors = new ColorThief().getPalette(imageElement, 5)
       const hexColors = rgbColors.map((rgb) => rgbToHex(rgb))
@@ -71,7 +71,7 @@ function App() {
     setSelected(0)
   }
 
-  async function savePalette() {
+  async function handleSavePalette() {
     setError('')
     if (!user) {
       navigate('/login')
@@ -93,7 +93,7 @@ function App() {
     setTimeout(() => {
       if (!finished) {
         setSaveStatus('')
-        setError('Saving timed out.')
+        setError('Saving timed out. Check that your Firestore database is created and your rules are published.')
       }
     }, 8000)
 
@@ -139,7 +139,7 @@ function App() {
             selected={selected}
             onSelect={setSelected}
             onReset={() => setColors(imageColors)}
-            onSave={savePalette}
+            onSave={handleSavePalette}
             paletteName={paletteName}
             onNameChange={setPaletteName}
           />
@@ -150,8 +150,8 @@ function App() {
         <div>
           <ImageUploader
             imageUrl={imageUrl}
-            onFileChosen={fileChosen}
-            onImageLoaded={imageLoaded}
+            onFileChosen={handleFileChosen}
+            onImageLoaded={handleImageLoaded}
           />
           <ContrastSection colors={colors} selected={selected} />
           <SavedPalettes user={user} onLoad={loadSavedPalette} />

@@ -49,7 +49,7 @@ function Suggestions({ colors, selected, onPick }) {
       <p className="note">Click a swatch to replace the selected color.</p>
       {loading && <p className="note">Loading suggestions...</p>}
       {failed.length > 0 && (
-        <p className="error">Could not load: {failed.join(', ')}.</p>
+        <p className="error">Could not load: {failed.join(', ')}. See the browser console for details.</p>
       )}
 
       {modes.map((item) => {
@@ -57,7 +57,7 @@ function Suggestions({ colors, selected, onPick }) {
         return (
           <div key={item.mode} style={{ marginBottom: 14 }}>
             <div style={{ fontSize: 14, marginBottom: 6 }}>{item.label}</div>
-            <div style={{ display: 'flex', gap: 8 }}>
+            <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
               {schemes[item.mode].map((hex, i) => (
                 <button
                   key={hex + i}
