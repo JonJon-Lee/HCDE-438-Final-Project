@@ -1,13 +1,19 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
+import { Navigate, Route, Routes, useNavigate } from 'react-router-dom'
 import ColorThief from 'colorthief'
+import { onAuthStateChanged } from 'firebase/auth'
+import { addDoc, collection, serverTimestamp } from 'firebase/firestore'
+import { auth, db } from './firebase'
 import Palette from './components/Palette'
 import ColorEditor from './components/ColorEditor'
 import Suggestions from './components/Suggestions'
 import ImageUploader from './components/ImageUploader'
 import ContrastSection from './components/ContrastSection'
+import SavedPalettes from './components/SavedPalettes'
+import { AuthBar, AuthForm } from './components/Auth'
 import './App.css'
 
-const defaultColors = ['#7f7f7f', '#000000', '#ffffff', '#efefef', '#c6c6c6']
+const defaultColors = ['#000000', '#7f7f7f', '#c6c6c6', '#efefef', '#ffffff']
 
 function rgbToHex(rgb) {
   let hex = '#'
@@ -18,18 +24,31 @@ function rgbToHex(rgb) {
 }
 
 function App() {
+  const navigate = useNavigate()
   const [imageUrl, setImageUrl] = useState('')
   const [colors, setColors] = useState(defaultColors)
   const [imageColors, setImageColors] = useState(defaultColors)
   const [selected, setSelected] = useState(0)
   const [error, setError] = useState('')
+  const [user, setUser] = useState(null)
+  const [authReady, setAuthReady] = useState(false)
+  const [paletteName, setPaletteName] = useState('')
+  const [saveStatus, setSaveStatus] = useState('')
 
-  function handleFileChosen(file) {
+  useEffect(() => {
+    const stopAuthCheck = onAuthStateChanged(auth, (currentUser) => {
+      setUser(currentUser)
+      setAuthReady(true)
+    })
+    return stopAuthCheck
+  }, [])
+
+  function fileChosen(file) {
     setError('')
     setImageUrl(URL.createObjectURL(file))
   }
 
-  function handleImageLoaded(imageElement) {
+  function imageLoaded(imageElement) {
     try {
       const rgbColors = new ColorThief().getPalette(imageElement, 5)
       const hexColors = rgbColors.map((rgb) => rgbToHex(rgb))
@@ -47,11 +66,71 @@ function App() {
     setColors(newColors)
   }
 
-  return (
-    <div className="app">
+  function loadSavedPalette(savedColors) {
+    setColors(savedColors)
+    setSelected(0)
+  }
+
+  async function savePalette() {
+    setError('')
+    if (!user) {
+      navigate('/login')
+      return
+    }
+
+    let name = paletteName.trim()
+    if (name === '') {
+      name = 'Palette ' + new Date().toLocaleString([], {
+        month: 'short',
+        day: 'numeric',
+        hour: 'numeric',
+        minute: '2-digit',
+      })
+    }
+
+    setSaveStatus('Saving...')
+    let finished = false
+    setTimeout(() => {
+      if (!finished) {
+        setSaveStatus('')
+        setError('Saving timed out.')
+      }
+    }, 8000)
+
+    try {
+      await addDoc(collection(db, 'users', user.uid, 'palettes'), {
+        name: name,
+        colors: colors,
+        createdAt: serverTimestamp(),
+      })
+      finished = true
+      setError('')
+      setPaletteName('')
+      setSaveStatus('Palette saved.')
+      setTimeout(() => setSaveStatus(''), 3000)
+    } catch (err) {
+      finished = true
+      console.error('Save error:', err)
+      setSaveStatus('')
+      setError('Could not save the palette. ' + (err.code || ''))
+    }
+  }
+
+  if (!authReady) {
+    return (
+      <div className="app">
+        <p className="note">Loading...</p>
+      </div>
+    )
+  }
+
+  const mainPage = (
+    <>
+      <AuthBar user={user} />
       <h1>Color Palette Lens</h1>
       <p>Upload a photo and turn it into a color palette.</p>
       {error && <p className="error">{error}</p>}
+      {saveStatus && <p className="note">{saveStatus}</p>}
 
       <div className="layout">
         <div>
@@ -60,20 +139,35 @@ function App() {
             selected={selected}
             onSelect={setSelected}
             onReset={() => setColors(imageColors)}
+            onSave={savePalette}
+            paletteName={paletteName}
+            onNameChange={setPaletteName}
           />
           <ColorEditor color={colors[selected]} onChange={changeSelectedColor} />
-          <Suggestions />
+          <Suggestions colors={colors} selected={selected} onPick={changeSelectedColor} />
         </div>
 
         <div>
           <ImageUploader
             imageUrl={imageUrl}
-            onFileChosen={handleFileChosen}
-            onImageLoaded={handleImageLoaded}
+            onFileChosen={fileChosen}
+            onImageLoaded={imageLoaded}
           />
-          <ContrastSection />
+          <ContrastSection colors={colors} selected={selected} />
+          <SavedPalettes user={user} onLoad={loadSavedPalette} />
         </div>
       </div>
+    </>
+  )
+
+  return (
+    <div className="app">
+      <Routes>
+        <Route path="/" element={mainPage} />
+        <Route path="/login" element={user ? <Navigate to="/" /> : <AuthForm mode="login" />} />
+        <Route path="/signup" element={user ? <Navigate to="/" /> : <AuthForm mode="signup" />} />
+        <Route path="*" element={<Navigate to="/" />} />
+      </Routes>
     </div>
   )
 }
